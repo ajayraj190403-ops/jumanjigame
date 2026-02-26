@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jumanji: Chrono-Shatter</title>
+    <style>
+        /* Pure Vanilla CSS - No external dependencies */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #1a202c 0%, #000000 100%);
+            font-family: 'Georgia', serif;
+            color: #e2e8f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        .cyber-font { 
+            font-family: 'Courier New', monospace; 
+            letter-spacing: 2px;
+        }
+        
+        /* Header */
+        header {
+            text-align: center;
+            padding: 24px;
+            background-color: rgba(26, 32, 44, 0.9);
+            border-bottom: 1px solid #4a5568;
+        }
+
+        h1 {
+            font-size: 3rem;
+            letter-spacing: 5px;
+            background: linear-gradient(to right, #48bb78, #ecc94b, #4299e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+            animation: drumBeat 1.5s infinite;
+        }
+
+        header p {
+            color: #90cdf4;
+            font-size: 1.2rem;
+            margin-top: 5px;
+        }
+
+        /* Layout */
+        main {
+            flex-grow: 1;
+            display: flex;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        aside {
+            width: 25%;
+            padding: 24px;
+            background-color: #2d3748;
+            border-right: 1px solid #4a5568;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .board-section {
+            width: 75%;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media (max-width: 768px) {
+            main { flex-direction: column; }
+            aside { width: 100%; border-right: none; border-bottom: 1px solid #4a5568; }
+            .board-section { width: 100%; }
+        }
+
+        /* Controls & Panels */
+        .panel {
+            background-color: #1a202c;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid #4a5568;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .panel h2 {
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #4a5568;
+        }
+
+        .text-yellow { color: #ecc94b; }
+        .text-blue { color: #63b3ed; }
+        .text-red { color: #fc8181; }
+        .text-green { color: #68d391; }
+        
+        .player-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background-color: rgba(255,255,255,0.05);
+            transition: background-color 0.3s;
+        }
+
+        .player-status.active {
+            background-color: #4a5568;
+            border-left: 4px solid #ecc94b;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: sans-serif;
+            font-size: 0.9rem;
+        }
+
+        .color-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+        }
+
+        .tile-badge {
+            font-size: 0.8rem;
+            background: #2d3748;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-family: sans-serif;
+        }
+
+        #dice-display {
+            font-size: 5rem;
+            margin: 20px 0;
+            text-align: center;
+            user-select: none;
+        }
+
+        button.primary-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(to right, #38a169, #276749);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(72,187,120,0.4);
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        button.primary-btn:active { transform: scale(0.95); }
+        button.primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Board & Tiles */
+        .board-container {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 700px;
+        }
+        
+        .tile {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 4px 6px rgba(0,0,0,0.3);
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .tile span.label { opacity: 0.4; z-index: 1; text-align: center; font-size: 1rem; }
+        .tile span.deco { position: absolute; font-size: 1.5rem; opacity: 0.2; z-index: 0; pointer-events: none;}
+        
+        .tile-prehistoric { background: linear-gradient(135deg, #2f855a, #1c4532); border-color: #48bb78; }
+        .tile-medieval { background: linear-gradient(135deg, #744210, #4a2b0f); border-color: #d69e2e; }
+        .tile-cyber { background: linear-gradient(135deg, #2b6cb0, #1a365d); border-color: #63b3ed; }
+        .tile-finish { background: linear-gradient(135deg, #805ad5, #44337a); border-color: #e9d8fd; animation: pulse 2s infinite; }
+        .tile-start { background: #4a5568; }
+
+        /* Tokens */
+        .player-token {
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 0 10px rgba(255,255,255,0.8);
+            transition: transform 0.4s ease-in-out;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            font-family: sans-serif;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 1;
+            transition: opacity 0.3s;
+        }
+
+        .modal-box {
+            background: #1a202c;
+            border: 2px solid #d69e2e;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            padding: 32px;
+            box-shadow: 0 0 40px rgba(214,158,46,0.3);
+            text-align: center;
+            transform: scale(1);
+            transition: transform 0.3s;
+        }
+
+        .modal-title { color: #ecc94b; font-size: 1.8rem; margin-bottom: 16px; }
+        .modal-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 24px; }
+        .modal-event-text { color: #68d391; font-style: italic; font-size: 1.3rem; margin-bottom: 16px; white-space: pre-line; }
+        .modal-desc { background: #2d3748; padding: 12px; border-radius: 8px; font-size: 0.95rem; font-family: sans-serif;}
+
+        .modal-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .action-btn {
+            padding: 12px 24px;
+            background: #4a5568;
+            color: white;
+            border: 1px solid #718096;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-weight: bold;
+        }
+        
+        .action-btn:hover { background: #2d3748; }
+        
+        .action-btn.highlight {
+            background: #d69e2e;
+            color: black;
+            border: none;
+            margin-top: 10px;
+        }
+        .action-btn.highlight:hover { background: #b7791f; }
+
+        /* Utilities */
+        .hidden { display: none !important; }
+        .fade-out { opacity: 0; pointer-events: none; }
+        .scale-down { transform: scale(0.9); }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(159, 122, 234, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(159, 122, 234, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(159, 122, 234, 0); }
+        }
+
+        @keyframes drumBeat {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>JUMANJI</h1>
+        <p class="cyber-font">CHRONO-SHATTER</p>
+    </header>
+
+    <main>
+        <aside>
+            <div class="panel">
+                <h2 class="text-yellow">Players</h2>
+                <div id="player-list"></div>
+            </div>
+
+            <div class="panel" style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center;">
+                <h2 id="turn-indicator" style="text-align: center; border: none; margin: 0;">Player 1's Turn</h2>
+                <div id="dice-display">🎲</div>
+                <button id="roll-btn" class="primary-btn">ROLL DICE</button>
+            </div>
+            
+            <p style="text-align: center; font-size: 0.8rem; opacity: 0.6; font-family: sans-serif;">
+                First to reach the center of the Chrono-Nexus (Tile 35) wins.
+            </p>
+        </aside>
+
+        <section class="board-section">
+            <div id="board" class="board-container"></div>
+        </section>
+    </main>
+
+    <!-- Modal -->
+    <div id="modal" class="modal-overlay hidden fade-out">
+        <div id="modal-box" class="modal-box scale-down">
+            <h2 id="modal-title" class="modal-title">Event</h2>
+            <div id="modal-text" class="modal-text"></div>
+            <div id="modal-buttons" class="modal-buttons"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME CONFIGURATION ---
+        const TOTAL_TILES = 36;
+        const GRID_COLS = 6;
+        const PLAYER_COLORS = ['#e53e3e', '#3182ce']; 
+        
+        // --- GAME STATE ---
+        let players = [
+            { id: 0, name: 'Explorer (P1)', position: 0, color: PLAYER_COLORS[0], skipTurn: false },
+            { id: 1, name: 'Scientist (P2)', position: 0, color: PLAYER_COLORS[1], skipTurn: false }
+        ];
+        let currentPlayerIndex = 0;
+        let gameState = 'waiting'; // waiting, rolling, moving, event
+
+        // --- BOARD LOGIC ---
+        // Creates the "snake" pattern for the board grid
+        const getTileCoordinates = (index) => {
+            const row = Math.floor(index / GRID_COLS);
+            let col = index % GRID_COLS;
+            if (row % 2 !== 0) col = (GRID_COLS - 1) - col; 
+            return { row, col };
+        };
+
+        const getEra = (index) => {
+            if (index === 0) return 'start';
+            if (index === TOTAL_TILES - 1) return 'finish';
+            if (index < 12) return 'prehistoric';
+            if (index < 24) return 'medieval';
+            return 'cyber';
+        };
+
+        // --- EVENT DATABASE ---
+        const events = [
+            // Prehistoric
+            { era: 'prehistoric', type: 'hazard', text: "A beast of old with scales of green,\nthe largest teeth you've ever seen.", effect: -2, desc: "A T-Rex appeared! Move back 2 spaces." },
+            { era: 'prehistoric', type: 'boon', text: "A pterodactyl takes off in flight,\ngrabs your shoulders, holds on tight.", effect: 3, desc: "You are flown forward 3 spaces!" },
+            { era: 'prehistoric', type: 'riddle', text: "It has a neck but no head,\ntwo arms but no hands.", answer: "A shirt", options: ["A tree", "A shirt", "A river"], success: 2, fail: -1, desc: "Solve the sphinx's riddle to pass." },
+            // Medieval
+            { era: 'medieval', type: 'hazard', text: "A knight of iron blocks the way,\nswords clash loudly in the fray.", effect: -1, desc: "Ambushed by knights! Move back 1 space." },
+            { era: 'medieval', type: 'team', text: "The plague of old has struck you blind,\nleave your pride and ego behind.", desc: "TEAMWORK: The next player can sacrifice 1 space to pull you forward 2 spaces. Otherwise, you lose your next turn." },
+            { era: 'medieval', type: 'riddle', text: "I speak without a mouth and hear without ears.\nI come alive with wind.", answer: "An echo", options: ["A ghost", "An echo", "A cloud"], success: 2, fail: -2, desc: "Answer the wizard's riddle." },
+            // Cyber
+            { era: 'cyber', type: 'hazard', text: "A glitch in the system, a viral code,\nthe mainframe shatters, circuits explode.", effect: -3, desc: "System crash! Move back 3 spaces." },
+            { era: 'cyber', type: 'riddle', text: "I can be cracked, made, told, and played.\nWhat am I?", answer: "A joke", options: ["A diamond", "A code", "A joke"], success: 3, fail: -1, desc: "Bypass the security firewall." },
+            { era: 'cyber', type: 'boon', text: "A hoverboard without a flaw,\ndefying every natural law.", effect: 4, desc: "Surf the datastream! Move forward 4 spaces." }
+        ];
+
+        // --- DOM ELEMENTS ---
+        const boardEl = document.getElementById('board');
+        const playerListEl = document.getElementById('player-list');
+        const rollBtn = document.getElementById('roll-btn');
+        const diceDisplay = document.getElementById('dice-display');
+        const turnIndicator = document.getElementById('turn-indicator');
+        const modal = document.getElementById('modal');
+        const modalBox = document.getElementById('modal-box');
+        const modalTitle = document.getElementById('modal-title');
+        const modalText = document.getElementById('modal-text');
+        const modalButtons = document.getElementById('modal-buttons');
+
+        // --- INITIALIZATION ---
+        function initGame() {
+            createBoard();
+            updatePlayerList();
+            renderPlayers();
+            rollBtn.addEventListener('click', handleRoll);
+        }
+
+        function createBoard() {
+            boardEl.innerHTML = '';
+            for (let i = 0; i < TOTAL_TILES; i++) {
+                const tile = document.createElement('div');
+                const coords = getTileCoordinates(i);
+                
+                tile.style.gridRowStart = coords.row + 1;
+                tile.style.gridColumnStart = coords.col + 1;
+                
+                const era = getEra(i);
+                let bgClass = 'tile-start';
+                let content = i === 0 ? 'START' : (i === TOTAL_TILES - 1 ? 'NEXUS' : i);
+                
+                if (era === 'prehistoric') bgClass = 'tile-prehistoric';
+                else if (era === 'medieval') bgClass = 'tile-medieval';
+                else if (era === 'cyber') bgClass = 'tile-cyber cyber-font';
+                else if (era === 'finish') bgClass = 'tile-finish cyber-font';
+
+                tile.className = `tile ${bgClass}`;
+                tile.id = `tile-${i}`;
+                tile.innerHTML = `<span class="label">${content}</span>`;
+                
+                if (i !== 0 && i !== TOTAL_TILES -1 && i % 4 === 0) {
+                    const deco = document.createElement('span');
+                    deco.className = "deco";
+                    if(era === 'prehistoric') deco.innerText = '🦖';
+                    if(era === 'medieval') deco.innerText = '⚔️';
+                    if(era === 'cyber') deco.innerText = '🤖';
+                    tile.appendChild(deco);
+                }
+                boardEl.appendChild(tile);
+            }
+        }
+
+        // --- UI UPDATES ---
+        function updatePlayerList() {
+            playerListEl.innerHTML = '';
+            players.forEach((p, index) => {
+                const isActive = index === currentPlayerIndex;
+                const el = document.createElement('div');
+                el.className = `player-status ${isActive ? 'active' : ''}`;
+                
+                let skipHtml = p.skipTurn ? `<span class="text-red" style="font-size:0.8rem; font-weight:bold;">Skipping</span>` : '';
+                
+                el.innerHTML = `
+                    <div class="player-info">
+                        <div class="color-dot" style="background-color: ${p.color}; box-shadow: 0 0 5px ${p.color}"></div>
+                        <span style="color: ${isActive ? 'white' : '#a0aec0'}">${p.name}</span>
+                        ${skipHtml}
+                    </div>
+                    <span class="tile-badge text-white">Tile ${p.position}</span>
+                `;
+                playerListEl.appendChild(el);
+            });
+            
+            const currPlayer = players[currentPlayerIndex];
+            turnIndicator.innerText = `${currPlayer.name}'s Turn`;
+            turnIndicator.style.color = currPlayer.color;
+        }
+
+        function renderPlayers() {
+            document.querySelectorAll('.player-token').forEach(el => el.remove());
+            const positions = {};
+            players.forEach(p => {
+                if(!positions[p.position]) positions[p.position] = [];
+                positions[p.position].push(p);
+            });
+
+            players.forEach(p => {
+                const tile = document.getElementById(`tile-${p.position}`);
+                if (!tile) return;
+
+                const token = document.createElement('div');
+                token.className = 'player-token';
+                token.style.backgroundColor = p.color;
+                token.innerText = p.id + 1;
+                token.id = `token-${p.id}`;
+
+                // Offset tokens so they don't perfectly overlap if on the same tile
+                const peersOnTile = positions[p.position];
+                const myIndex = peersOnTile.indexOf(p);
+                const offset = myIndex > 0 ? (myIndex * 8) : 0;
+                token.style.transform = `translate(${offset}px, ${offset}px)`;
+
+                tile.appendChild(token);
+            });
+        }
+
+        // --- GAMEPLAY MECHANICS ---
+        async function handleRoll() {
+            if (gameState !== 'waiting') return;
+            const player = players[currentPlayerIndex];
+            
+            if (player.skipTurn) {
+                player.skipTurn = false;
+                showModal("Turn Skipped", `<span class="text-red">${player.name} is trapped in time and loses this turn!</span>`, [{text: "Continue", onClick: () => { hideModal(); endTurn(); }, highlight: true}]);
+                return;
+            }
+
+            gameState = 'rolling';
+            rollBtn.disabled = true;
+
+            // Dice animation loop
+            let roll = 1;
+            for (let i = 0; i < 10; i++) {
+                roll = Math.floor(Math.random() * 6) + 1;
+                diceDisplay.innerText = ['⚀','⚁','⚂','⚃','⚄','⚅'][roll-1];
+                await new Promise(r => setTimeout(r, 100)); // 100ms pause
+            }
+
+            gameState = 'moving';
+            await movePlayer(player, roll);
+        }
+
+        async function movePlayer(player, spaces) {
+            let currentPos = player.position;
+            let targetPos = Math.min(currentPos + spaces, TOTAL_TILES - 1);
+            targetPos = Math.max(0, targetPos); // Prevent negative tiles
+            const direction = targetPos > currentPos ? 1 : -1;
+            
+            // Move tile by tile for animation
+            while (currentPos !== targetPos) {
+                currentPos += direction;
+                player.position = currentPos;
+                renderPlayers();
+                updatePlayerList();
+                await new Promise(r => setTimeout(r, 300));
+            }
+
+            // Win Condition
+            if (player.position === TOTAL_TILES - 1) {
+                showModal("JUMANJI!", `<span class="text-green" style="font-size:1.5rem; font-weight:bold;">${player.name} has reached the Nexus!</span>`, [{ text: "Play Again", onClick: resetGame, highlight: true }]);
+                return;
+            }
+
+            if (player.position > 0) triggerEvent(player);
+            else endTurn();
+        }
+
+        function triggerEvent(player) {
+            gameState = 'event';
+            const era = getEra(player.position);
+            const possibleEvents = events.filter(e => e.era === era);
+            const ev = possibleEvents[Math.floor(Math.random() * possibleEvents.length)];
+            
+            if (!ev) { endTurn(); return; }
+
+            let html = `<div class="modal-event-text">"${ev.text}"</div><div class="modal-desc">${ev.desc}</div>`;
+
+            if (ev.type === 'hazard' || ev.type === 'boon') {
+                showModal("Dimensional Event", html, [{text: "Accept Fate", onClick: () => { hideModal(); movePlayer(player, ev.effect); }, highlight: true}]);
+            } 
+            else if (ev.type === 'riddle') {
+                const btns = ev.options.map(opt => ({
+                    text: opt,
+                    onClick: () => {
+                        const isCorrect = opt === ev.answer;
+                        const result = isCorrect ? `<span class="text-green font-bold">Correct!</span> Move forward ${ev.success}.` : `<span class="text-red font-bold">Wrong!</span> Move back ${Math.abs(ev.fail)}.`;
+                        showModal("Result", result, [{text: "Continue", onClick: () => { hideModal(); movePlayer(player, isCorrect ? ev.success : ev.fail); }, highlight: true}]);
+                    }
+                }));
+                showModal("Solve the Riddle", html, btns);
+            }
+            else if (ev.type === 'team') {
+                const nextPlayer = players[(currentPlayerIndex + 1) % players.length];
+                html += `<div style="margin-top:16px; color:#ecc94b; font-weight:bold;">${nextPlayer.name}, will you sacrifice 1 space to save ${player.name}?</div>`;
+                showModal("Bonds of Time", html, [
+                    { text: "Help (-1 for me, +2 for them)", onClick: async () => { hideModal(); nextPlayer.position = Math.max(0, nextPlayer.position - 1); renderPlayers(); updatePlayerList(); await new Promise(r => setTimeout(r, 500)); movePlayer(player, 2); } },
+                    { text: "Refuse (They lose a turn)", onClick: () => { player.skipTurn = true; showModal("Abandoned", `<span class="text-red">${player.name} was left behind.</span>`, [{text: "Continue", onClick: () => { hideModal(); endTurn(); }, highlight: true}]); } }
+                ]);
+            }
+        }
+
+        function endTurn() {
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+            gameState = 'waiting';
+            rollBtn.disabled = false;
+            diceDisplay.innerText = '🎲';
+            updatePlayerList();
+        }
+
+        function resetGame() {
+            players.forEach(p => { p.position = 0; p.skipTurn = false; });
+            currentPlayerIndex = 0;
+            gameState = 'waiting';
+            renderPlayers();
+            updatePlayerList();
+            hideModal();
+            diceDisplay.innerText = '🎲';
+            rollBtn.disabled = false;
+        }
+
+        // --- CUSTOM MODAL SYSTEM ---
+        function showModal(title, contentHTML, btns = []) {
+            modalTitle.innerText = title;
+            modalText.innerHTML = contentHTML;
+            modalButtons.innerHTML = '';
+            
+            btns.forEach(btn => {
+                const b = document.createElement('button');
+                b.className = `action-btn ${btn.highlight ? 'highlight' : ''}`;
+                b.innerText = btn.text;
+                b.onclick = btn.onClick;
+                modalButtons.appendChild(b);
+            });
+
+            modal.classList.remove('hidden');
+            setTimeout(() => { modal.classList.remove('fade-out'); modalBox.classList.remove('scale-down'); }, 10);
+        }
+
+        function hideModal() {
+            modal.classList.add('fade-out');
+            modalBox.classList.add('scale-down');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        // Boot up the game when the window loads
+        window.onload = initGame;
+    </script>
+</body>
+</html>
+
+
